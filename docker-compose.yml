@@ -1,0 +1,45 @@
+name: momentum-live
+
+services:
+  momentum-live:
+    build:
+      context: .
+      target: runtime
+    image: momentum-live:latest
+    init: true
+    read_only: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MOMENTUM_PORT:-8787}:8787"
+    environment:
+      PYTHONUNBUFFERED: "1"
+      MOMENTUM_PRICE_DIR: /app/data/cache/dhan_ohlcv/daily
+      GROWW_API_KEY: ${GROWW_API_KEY:-}
+      GROWW_TOTP_SECRET: ${GROWW_TOTP_SECRET:-}
+      GROWW_ACCESS_TOKEN: ${GROWW_ACCESS_TOKEN:-}
+      DHAN_ACCESS_TOKEN: ${DHAN_ACCESS_TOKEN:-}
+    volumes:
+      - ./backtests:/app/backtests:ro
+      - ./reports:/app/reports:ro
+      - ./data/cache/dhan_ohlcv/daily:/app/data/cache/dhan_ohlcv/daily:ro
+      - ./data/secrets:/app/data/secrets:ro
+      - momentum-live-data:/app/data/live
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import json, urllib.request; data=json.load(urllib.request.urlopen('http://127.0.0.1:8787/api/health', timeout=3)); raise SystemExit(0 if data.get('status') == 'ok' else 1)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  momentum-live-data:

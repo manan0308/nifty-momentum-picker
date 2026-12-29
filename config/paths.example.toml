@@ -1,0 +1,18 @@
+# Copy this to config/paths.local.toml if you want to document a local machine.
+# Scripts still expose CLI flags for these paths; this file is for humans.
+
+[external]
+timeline_xlsx = "/absolute/path/to/TGIMO_0005_Timeline.xlsx"
+dhan_daily_dir = "/absolute/path/to/dhan_ohlcv/daily"
+universe_csv = "/absolute/path/to/universe.csv"
+momentum_root = "/absolute/path/to/momentum"
+pit500_membership_csv = "/absolute/path/to/nifty500_daily_membership.csv"
+pit500_price_dir = "/absolute/path/to/pit500/prices/dhan"
+
+[local]
+token_file = "data/secrets/token.txt"
+trade_enrichment_cache = "data/cache/trade_enrichment"
+processed_data = "data/processed"
+observed_calendar_results = "backtests/observed_calendar_top700/current"
+pit500_observed_calendar_results = "backtests/pit500_actual_calendar/current"
+pit500_monthly_2014_results = "backtests/pit500_monthly_2014/current"

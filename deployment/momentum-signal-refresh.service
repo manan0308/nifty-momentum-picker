@@ -1,0 +1,13 @@
+[Unit]
+Description=Momentum Live refresh Dhan cache and regenerate live signals
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=momentum
+Group=momentum
+WorkingDirectory=/opt/momentum-live
+EnvironmentFile=/etc/momentum-live.env
+ExecStart=/opt/momentum-live/.venv/bin/python -m scripts.live.refresh_signals --workers 6
+Nice=5

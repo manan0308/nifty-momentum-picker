@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Momentum Live Strategy Monitor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --q-bg: #fafaf7;
+      --q-bg-sub: #f4f3ee;
+      --q-surface: #ffffff;
+      --q-surface-2: #f7f6f1;
+      --q-line: #e6e4dd;
+      --q-line-soft: #eeebe3;
+      --q-line-strong: #d4d1c7;
+      --q-ink: #15140f;
+      --q-ink-2: #3a3830;
+      --q-ink-3: #6e6a5e;
+      --q-ink-4: #9b978a;
+      --q-up: #2f8f55;
+      --q-up-soft: #eaf5ed;
+      --q-down: #b64b3f;
+      --q-down-soft: #f8ebe8;
+      --q-warn: #9d6a18;
+      --q-info: #4d6f95;
+      --q-sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --q-mono: "SF Mono", "Geist Mono", ui-monospace, Menlo, Consolas, monospace;
+      --q-radius: 10px;
+      --q-row-h: 48px;
+      --q-shadow: 0 1px 2px rgba(20, 18, 12, 0.04), 0 0 0 0.5px rgba(20, 18, 12, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--q-bg); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--q-bg);
+      color: var(--q-ink);
+      font: 14px/1.5 var(--q-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; }
+
+    .q-root {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+    }
+
+    .q-rail {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 20px 12px;
+      border-right: 1px solid var(--q-line);
+      background: var(--q-bg-sub);
+      overflow: auto;
+    }
+
+    .q-main {
+      min-width: 0;
+      padding: 28px 32px 40px;
+    }
+
+    .q-mobile-top { display: none; }
+
+    .q-micro,
+    .q-label {
+      color: var(--q-ink-3);
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .q-micro { font-size: 10.5px; }
+
+    .q-num {
+      font-family: var(--q-mono);
+      font-variant-numeric: tabular-nums lining-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .q-up { color: var(--q-up); }
+    .q-down { color: var(--q-down); }
+    .q-flat { color: var(--q-ink-3); }
+
+    .q-dot {
+      width: 7px;
+      height: 7px;
+      display: inline-block;
+      border-radius: 50%;
+      background: var(--q-ink-4);
+    }
+
+    .q-dot-live {
+      background: var(--q-up);
+      box-shadow: 0 0 0 3px rgba(47, 143, 85, 0.14);
+    }
+
+    .q-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding: 11px 13px;
+      border: 1px solid rgba(157, 106, 24, 0.25);
+      border-radius: 8px;
+      background: #fff7e3;
+      color: #6b4912;
+      font-size: 13px;
+    }
+
+    .q-banner.show { display: flex; }
+
+    .q-chip,
+    .q-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--q-line);
+      background: var(--q-surface);
+      color: var(--q-ink-2);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .q-action {
+      border-radius: 4px;
+      border: 0;
+      font-family: var(--q-mono);
+      padding: 3px 7px;
+    }
+
+    .q-action.buy { background: var(--q-up-soft); color: var(--q-up); }
+    .q-action.hold { background: var(--q-surface-2); color: var(--q-ink-2); }
+    .q-action.trim { background: #fff3d9; color: var(--q-warn); }
+    .q-action.exit { background: var(--q-down-soft); color: var(--q-down); }
+
+    .q-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 34px;
+      padding: 7px 11px;
+      border: 1px solid var(--q-line);
+      border-radius: 7px;
+      background: var(--q-surface);
+      box-shadow: var(--q-shadow);
+      color: var(--q-ink-2);
+    }
+
+    .q-btn:hover { background: var(--q-surface-2); }
+
+    .q-rail-tools {
+      padding: 0 8px 12px;
+    }
+
+    .q-sort-select {
+      width: 100%;
+      margin-top: 6px;
+      min-height: 34px;
+      padding: 7px 9px;
+      border: 1px solid var(--q-line);
+      border-radius: 7px;
+      background: var(--q-surface);
+      color: var(--q-ink-2);
+      box-shadow: var(--q-shadow);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .q-select-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content;
+      column-gap: 14px;
+      align-items: center;
+      margin: 2px 0;
+      padding: 10px 11px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      text-align: left;
+    }
+
+    .q-select-text {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .q-select-row > .q-num {
+      justify-self: end;
+      min-width: 62px;
+      padding-left: 8px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .q-select-row[aria-selected="true"] {
+      background: var(--q-surface);
+      box-shadow: var(--q-shadow);
+    }
+
+    .q-select-name {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 680;
+      font-size: 13px;
+    }
+
+    .q-select-meta {
+      display: block;
+      margin-top: 2px;
+      color: var(--q-ink-4);
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .q-rail-card {
+      margin: 16px 8px 0;
+      padding: 12px;
+      border-top: 1px solid var(--q-line-soft);
+      color: var(--q-ink-3);
+      font-size: 12px;
+    }
+
+    .q-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 28px;
+      align-items: end;
+      margin-bottom: 20px;
+    }
+
+    .q-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      font-weight: 720;
+      letter-spacing: -0.01em;
+    }
+
+    .q-hero-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 28px;
+      align-items: baseline;
+    }
+
+    .q-mega {
+      margin-top: 4px;
+      font-size: 42px;
+      line-height: 1.05;
+      font-weight: 680;
+    }
+
+    .q-xl {
+      margin-top: 4px;
+      font-size: 24px;
+      font-weight: 660;
+    }
+
+    .q-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--q-line);
+      border-radius: var(--q-radius);
+      background: var(--q-surface);
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .q-kpi {
+      padding: 15px 17px;
+      min-width: 0;
+      border-right: 1px solid var(--q-line-soft);
+    }
+
+    .q-kpi:last-child { border-right: 0; }
+
+    .q-kpi-value {
+      margin-top: 6px;
+      font-size: 20px;
+      font-weight: 680;
+    }
+
+    .q-kpi-note {
+      margin-top: 2px;
+      color: var(--q-ink-4);
+      font-size: 11px;
+    }
+
+    .q-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(330px, 0.55fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .q-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      margin: 0 0 18px;
+      border: 1px solid var(--q-line);
+      border-radius: 999px;
+      background: var(--q-surface);
+      box-shadow: var(--q-shadow);
+    }
+
+    .q-tab {
+      min-height: 32px;
+      padding: 6px 13px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--q-ink-3);
+      font-size: 12px;
+      font-weight: 720;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .q-tab[aria-selected="true"] {
+      background: var(--q-ink);
+      color: var(--q-bg);
+    }
+
+    .q-tab-view { display: none; }
+    .q-tab-view.is-active { display: block; }
+
+    .q-monitor-grid,
+    .q-performance-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 0.62fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    .q-perf-summary {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      border: 1px solid var(--q-line);
+      border-radius: var(--q-radius);
+      background: var(--q-surface);
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .q-perf-cell {
+      padding: 14px 16px;
+      border-right: 1px solid var(--q-line-soft);
+      border-bottom: 1px solid var(--q-line-soft);
+    }
+
+    .q-perf-cell:nth-child(3n) { border-right: 0; }
+    .q-perf-cell:nth-last-child(-n+3) { border-bottom: 0; }
+
+    .q-chart {
+      width: 100%;
+      height: 260px;
+      display: block;
+      color: var(--q-up);
+    }
+
+    .q-panel {
+      border: 1px solid var(--q-line);
+      border-radius: var(--q-radius);
+      background: var(--q-surface);
+      overflow: hidden;
+    }
+
+    .q-panel-head {
+      min-height: 45px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--q-line);
+      background: linear-gradient(180deg, #fff, var(--q-surface-2));
+    }
+
+    .q-panel-body { padding: 14px 16px; }
+
+    .q-table-wrap { overflow: auto; }
+
+    .q-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 880px;
+    }
+
+    .q-table th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--q-line);
+      background: var(--q-surface);
+      color: var(--q-ink-3);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .q-table td {
+      height: var(--q-row-h);
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--q-line-soft);
+      vertical-align: middle;
+      font-size: 13px;
+    }
+
+    .q-table tr:last-child td { border-bottom: 0; }
+    .q-table .q-right { text-align: right; }
+
+    .q-symbol {
+      font-family: var(--q-mono);
+      font-size: 13px;
+      font-weight: 760;
+      letter-spacing: 0.02em;
+    }
+
+    .q-small {
+      color: var(--q-ink-4);
+      font-size: 11px;
+    }
+
+    .q-card-list {
+      display: none;
+      border-top: 1px solid var(--q-line-soft);
+    }
+
+    .q-rec-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--q-line-soft);
+    }
+
+    .q-rec-card:last-child { border-bottom: 0; }
+
+    .q-card-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 8px;
+      color: var(--q-ink-3);
+      font-size: 12px;
+    }
+
+    .q-side-stack {
+      display: grid;
+      gap: 22px;
+    }
+
+    .q-stat-list {
+      display: grid;
+      gap: 9px;
+    }
+
+    .q-stat-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--q-line-soft);
+      color: var(--q-ink-3);
+      font-size: 13px;
+    }
+
+    .q-stat-row:last-child { border-bottom: 0; }
+    .q-stat-row strong { color: var(--q-ink); font-weight: 720; }
+
+    .q-ledger {
+      display: grid;
+      gap: 10px;
+    }
+
+    .q-ledger-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--q-line-soft);
+      font-size: 13px;
+    }
+
+    .q-ledger-row:last-child { border-bottom: 0; }
+
+    .q-empty {
+      padding: 24px 16px;
+      color: var(--q-ink-3);
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .q-loading {
+      min-height: 50vh;
+      display: grid;
+      place-items: center;
+      color: var(--q-ink-3);
+    }
+
+    @media (max-width: 1080px) {
+      .q-root { grid-template-columns: 1fr; }
+      .q-rail { display: none; }
+      .q-mobile-top {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: grid;
+        gap: 10px;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--q-line);
+        background: rgba(250, 250, 247, 0.94);
+        backdrop-filter: blur(12px);
+      }
+      .q-mobile-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .q-mobile-select {
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 10px;
+        border: 1px solid var(--q-line);
+        border-radius: 8px;
+        background: var(--q-surface);
+      }
+      .q-mobile-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .q-mobile-controls .q-sort-select {
+        margin-top: 0;
+        min-height: 40px;
+      }
+      .q-main { padding: 20px 16px 32px; }
+      .q-hero { grid-template-columns: 1fr; gap: 14px; }
+      .q-hero-actions { display: none; }
+      .q-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .q-kpi:nth-child(2) { border-right: 0; }
+      .q-kpi:nth-child(-n+2) { border-bottom: 1px solid var(--q-line-soft); }
+      .q-grid,
+      .q-monitor-grid,
+      .q-performance-grid { grid-template-columns: 1fr; }
+      .q-tabs {
+        width: 100%;
+        overflow: auto;
+        border-radius: 8px;
+      }
+      .q-tab { flex: 1 0 auto; }
+      .q-table-wrap { display: none; }
+      .q-card-list { display: block; }
+      .q-mega { font-size: 38px; }
+    }
+
+    @media (max-width: 560px) {
+      body { font-size: 13px; }
+      .q-main { padding: 18px 12px 28px; }
+      .q-panel-head { padding: 11px 13px; }
+      .q-panel-body { padding: 12px 13px; }
+      .q-kpis { grid-template-columns: 1fr; }
+      .q-kpi {
+        border-right: 0;
+        border-bottom: 1px solid var(--q-line-soft);
+      }
+      .q-kpi:last-child { border-bottom: 0; }
+      .q-ledger-row { grid-template-columns: 1fr; gap: 4px; }
+      .q-perf-summary { grid-template-columns: 1fr; }
+      .q-perf-cell {
+        border-right: 0;
+        border-bottom: 1px solid var(--q-line-soft);
+      }
+      .q-perf-cell:last-child { border-bottom: 0; }
+      .q-mobile-controls { grid-template-columns: 1fr; }
+      .q-mega { font-size: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="q-root">
+    <aside class="q-rail">
+      <div class="q-micro" style="padding: 4px 10px 10px;">Momentum · Strategies</div>
+      <div class="q-rail-tools">
+        <label class="q-micro" for="strategy-sort">Return sort</label>
+        <select id="strategy-sort" class="q-sort-select" aria-label="Sort strategies by return">
+          <option value="default">Default order</option>
+          <option value="return_desc">High to low</option>
+          <option value="return_asc">Low to high</option>
+        </select>
+      </div>
+      <div id="strategy-list"></div>
+      <div class="q-rail-card">
+        <div class="q-micro">Refreshed</div>
+        <div id="rail-refresh" class="q-num" style="margin-top: 5px; color: var(--q-ink-2);">Loading</div>
+        <div style="display: flex; gap: 7px; align-items: center; margin-top: 8px;">
+          <span class="q-dot q-dot-live"></span>
+          <span id="rail-broker">Read-only live monitor</span>
+        </div>
+      </div>
+    </aside>
+
+    <div>
+      <div class="q-mobile-top">
+        <div class="q-mobile-row">
+          <div class="q-micro">Momentum · Live Strategy</div>
+          <button id="mobile-refresh" class="q-btn" type="button">Refresh</button>
+        </div>
+        <div class="q-mobile-controls">
+          <select id="strategy-select" class="q-mobile-select" aria-label="Strategy"></select>
+          <select id="mobile-strategy-sort" class="q-sort-select" aria-label="Sort strategies by return">
+            <option value="default">Default order</option>
+            <option value="return_desc">High to low</option>
+            <option value="return_asc">Low to high</option>
+          </select>
+        </div>
+      </div>
+
+      <main class="q-main">
+        <div id="notice" class="q-banner"></div>
+
+        <header class="q-hero">
+          <div>
+            <div class="q-title-row">
+              <span id="strategy-code" class="q-chip">Loading</span>
+              <h1 id="strategy-title">Momentum Live Strategy Monitor</h1>
+              <span id="strategy-subtitle" class="q-chip">Read-only</span>
+            </div>
+            <div class="q-hero-metrics">
+              <div>
+                <div class="q-label">Basket return</div>
+                <div id="basket-return" class="q-num q-mega q-flat">--</div>
+              </div>
+              <div>
+                <div class="q-label">P&amp;L on ₹5L</div>
+                <div id="basket-pnl" class="q-num q-xl q-flat">--</div>
+              </div>
+              <div>
+                <div class="q-label">Signal date</div>
+                <div id="signal-date" class="q-num q-xl q-flat">--</div>
+              </div>
+            </div>
+          </div>
+          <div class="q-hero-actions">
+            <button id="refresh" class="q-btn" type="button">Refresh</button>
+          </div>
+        </header>
+
+        <nav class="q-tabs" aria-label="Dashboard views">
+          <button class="q-tab" type="button" data-tab="monitor" aria-selected="true">Monitor</button>
+          <button class="q-tab" type="button" data-tab="performance" aria-selected="false">Performance</button>
+          <button class="q-tab" type="button" data-tab="picks" aria-selected="false">Picks</button>
+          <button class="q-tab" type="button" data-tab="ledger" aria-selected="false">Ledger</button>
+        </nav>
+
+        <section id="tab-monitor" class="q-tab-view is-active">
+          <section id="metrics" class="q-kpis"></section>
+          <div class="q-monitor-grid">
+            <section class="q-panel">
+              <div class="q-panel-head">
+                <div class="q-label">P&amp;L Snapshot</div>
+              </div>
+              <div id="pnl" class="q-panel-body"></div>
+            </section>
+
+            <section class="q-panel">
+              <div class="q-panel-head">
+                <div class="q-label">Basket Comparison</div>
+              </div>
+              <div id="baskets" class="q-panel-body"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="tab-performance" class="q-tab-view">
+          <div id="performance"></div>
+        </section>
+
+        <section id="tab-picks" class="q-tab-view">
+          <section class="q-panel">
+            <div class="q-panel-head">
+              <div>
+                <div class="q-label">Recommendations</div>
+                <div id="picks-caption" class="q-small">Waiting for live state</div>
+              </div>
+              <span id="quote-badge" class="q-chip">Quote status</span>
+            </div>
+            <div id="picks" class="q-table-wrap"></div>
+            <div id="picks-mobile" class="q-card-list"></div>
+          </section>
+        </section>
+
+        <section id="tab-ledger" class="q-tab-view">
+          <section class="q-panel">
+            <div class="q-panel-head">
+              <div>
+                <div class="q-label">Recent Rebalance Ledger</div>
+                <div id="ledger-caption" class="q-small">Closed trades and rebalance history from generated artifacts</div>
+              </div>
+            </div>
+            <div id="ledger" class="q-panel-body"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    let currentStrategy = null;
+    let lastState = null;
+    let activeTab = "monitor";
+    let strategySort = "default";
+
+    const $ = id => document.getElementById(id);
+    const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;"
+    })[char]);
+
+    const asNumber = value => {
+      const num = Number(value);
+      return Number.isFinite(num) ? num : null;
+    };
+
+    const cls = value => {
+      const num = asNumber(value);
+      if (num === null || Math.abs(num) < 0.000001) return "q-flat";
+      return num > 0 ? "q-up" : "q-down";
+    };
+
+    const fmtPct = (value, digits = 2) => {
+      const num = asNumber(value);
+      if (num === null) return "--";
+      return `${num >= 0 ? "+" : ""}${num.toFixed(digits)}%`;
+    };
+
+    const fmtWeight = (value, digits = 1) => {
+      const num = asNumber(value);
+      if (num === null) return "--";
+      return `${num.toFixed(digits)}%`;
+    };
+
+    const ordinal = day => {
+      const mod100 = day % 100;
+      if (mod100 >= 11 && mod100 <= 13) return "th";
+      return {1: "st", 2: "nd", 3: "rd"}[day % 10] || "th";
+    };
+
+    const dateParts = value => {
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return null;
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      }).formatToParts(date);
+      return Object.fromEntries(parts.map(part => [part.type, part.value]));
+    };
+
+    const fmtDateTime = value => {
+      const parts = dateParts(value);
+      if (!parts) return value || "--";
+      const day = Number(parts.day);
+      return `${day}${ordinal(day)} ${parts.month}, ${parts.year} - ${parts.hour}:${parts.minute} ${parts.dayPeriod.toUpperCase()}`;
+    };
+
+    const fmtDate = value => {
+      if (!value) return "--";
+      const date = new Date(String(value).includes("T") ? value : `${value}T00:00:00+05:30`);
+      if (Number.isNaN(date.getTime())) return value;
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Asia/Kolkata",
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      }).formatToParts(date);
+      const map = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      const day = Number(map.day);
+      return `${day}${ordinal(day)} ${map.month}, ${map.year}`;
+    };
+
+    const fmtRs = value => {
+      const num = asNumber(value);
+      if (num === null) return "--";
+      return new Intl.NumberFormat("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 0
+      }).format(num);
+    };
+
+    const fmtPrice = value => {
+      const num = asNumber(value);
+      if (num === null) return "--";
+      return new Intl.NumberFormat("en-IN", {
+        maximumFractionDigits: 2,
+        minimumFractionDigits: num < 100 ? 2 : 1
+      }).format(num);
+    };
+
+    const compactName = value => String(value || "")
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, char => char.toUpperCase());
+
+    const brokerIsLive = broker => ["ok", "configured"].includes(String((broker || {}).status || "").toLowerCase());
+
+    const hasGrowwQuotes = data => (data.picks || []).some(item => String(item.quote_source || "").toLowerCase().includes("groww"));
+
+    const brokerLabel = data => {
+      const broker = data.broker || {};
+      if (brokerIsLive(broker)) {
+        const holdings = broker.holdings_count ?? 0;
+        return `Groww live · ${holdings} holding${holdings === 1 ? "" : "s"}`;
+      }
+      if (hasGrowwQuotes(data)) return "Groww live quotes";
+      return data.quote_error ? "Cached fallback" : "Read-only monitor";
+    };
+
+    const showTab = tab => {
+      activeTab = tab;
+      document.querySelectorAll("[data-tab]").forEach(button => {
+        button.setAttribute("aria-selected", button.dataset.tab === tab ? "true" : "false");
+      });
+      document.querySelectorAll(".q-tab-view").forEach(view => {
+        view.classList.toggle("is-active", view.id === `tab-${tab}`);
+      });
+    };
+
+    const setNotice = message => {
+      const node = $("notice");
+      if (!message) {
+        node.classList.remove("show");
+        node.innerHTML = "";
+        return;
+      }
+      node.classList.add("show");
+      node.innerHTML = `<span class="q-dot"></span><span>${escapeHtml(message)}</span>`;
+    };
+
+    const setHeroClass = (node, value) => {
+      node.classList.remove("q-up", "q-down", "q-flat");
+      node.classList.add(cls(value));
+    };
+
+    const actionTag = action => {
+      const label = String(action || "HOLD").toUpperCase();
+      const key = ["BUY", "HOLD", "TRIM", "EXIT"].includes(label) ? label.toLowerCase() : "hold";
+      return `<span class="q-action ${key}">${escapeHtml(label)}</span>`;
+    };
+
+    const sourceTag = item => {
+      const source = escapeHtml(item.quote_source || "—");
+      const asOf = item.quote_as_of ? `<span class="q-small"> · ${escapeHtml(item.quote_as_of)}</span>` : "";
+      return `${source}${asOf}`;
+    };
+
+    const selectedBasket = data => {
+      const strategy = data.selected_strategy;
+      return (data.baskets || []).find(row => row.strategy === strategy) || (data.baskets || [])[0] || {};
+    };
+
+    const sortedStrategies = data => {
+      const baskets = data.baskets || [];
+      const byStrategy = new Map(baskets.map(row => [row.strategy, row]));
+      const rows = (data.strategies || []).map((name, index) => ({
+        name,
+        index,
+        basket: byStrategy.get(name) || {}
+      }));
+      if (strategySort === "return_desc") {
+        rows.sort((a, b) => (asNumber(b.basket.basket_return_pct) ?? -Infinity) - (asNumber(a.basket.basket_return_pct) ?? -Infinity));
+      } else if (strategySort === "return_asc") {
+        rows.sort((a, b) => (asNumber(a.basket.basket_return_pct) ?? Infinity) - (asNumber(b.basket.basket_return_pct) ?? Infinity));
+      } else {
+        rows.sort((a, b) => a.index - b.index);
+      }
+      return rows;
+    };
+
+    const renderStrategies = data => {
+      const strategies = sortedStrategies(data);
+      const sortControls = [$("strategy-sort"), $("mobile-strategy-sort")].filter(Boolean);
+      sortControls.forEach(sortSelect => {
+        sortSelect.value = strategySort;
+        sortSelect.onchange = event => {
+          strategySort = event.target.value;
+          sortControls.forEach(control => {
+            control.value = strategySort;
+          });
+          if (lastState) renderStrategies(lastState);
+        };
+      });
+      const rail = $("strategy-list");
+      rail.innerHTML = strategies.map(({name, basket}) => {
+        const selected = name === data.selected_strategy;
+        return `
+          <button class="q-select-row" type="button" aria-selected="${selected}" data-strategy="${escapeHtml(name)}">
+            <span class="q-select-text">
+              <span class="q-select-name">${escapeHtml(compactName(name))}</span>
+              <span class="q-select-meta">${escapeHtml(fmtDate(basket.signal_date) || "latest signal")} · ${escapeHtml(String(basket.positions ?? "--"))} names</span>
+            </span>
+            <span class="q-num ${cls(basket.basket_return_pct)}">${fmtPct(basket.basket_return_pct)}</span>
+          </button>
+        `;
+      }).join("");
+      rail.querySelectorAll("[data-strategy]").forEach(button => {
+        button.addEventListener("click", () => load(button.dataset.strategy));
+      });
+
+      const select = $("strategy-select");
+      select.innerHTML = strategies.map(({name}) => `<option value="${escapeHtml(name)}" ${name === data.selected_strategy ? "selected" : ""}>${escapeHtml(compactName(name))}</option>`).join("");
+      select.onchange = event => load(event.target.value);
+    };
+
+    const renderHero = data => {
+      const basket = selectedBasket(data);
+      const strategy = data.selected_strategy || "strategy";
+      const broker = data.broker || {};
+      $("strategy-code").textContent = strategy;
+      $("strategy-title").textContent = compactName(strategy);
+      $("strategy-subtitle").textContent = brokerIsLive(broker) || hasGrowwQuotes(data) ? "Groww live quotes active" : "Cached fallback";
+      $("basket-return").textContent = fmtPct(basket.basket_return_pct);
+      $("basket-pnl").textContent = fmtRs(basket.basket_pnl_rs_on_5l);
+      $("signal-date").textContent = fmtDate(basket.signal_date);
+      $("rail-refresh").textContent = fmtDateTime(data.generated_at || new Date().toISOString());
+      $("rail-broker").textContent = broker.message || brokerLabel(data);
+      setHeroClass($("basket-return"), basket.basket_return_pct);
+      setHeroClass($("basket-pnl"), basket.basket_pnl_rs_on_5l);
+    };
+
+    const renderMetrics = data => {
+      const basket = selectedBasket(data);
+      const picks = data.picks || [];
+      const journal = data.journal || {};
+      const history = data.history || {};
+      const known = asNumber(basket.known_price_weight);
+      const missing = asNumber(basket.missing_price_weight);
+      const metrics = [
+        ["Positions", basket.positions ?? picks.length, ""],
+        ["Known price wt.", known === null ? "--" : `${(known * 100).toFixed(1)}%`, missing ? `${(missing * 100).toFixed(1)}% missing` : "all priced"],
+        ["Model P&L proxy", fmtRs(history.model_pnl_proxy_rs), "from backtest artifacts"],
+        ["Journal runs", journal.live_runs ?? "--", journal.latest_live_run ? fmtDateTime(journal.latest_live_run) : "no snapshots yet"],
+      ];
+      $("metrics").innerHTML = metrics.map(([label, value, note]) => `
+        <div class="q-kpi">
+          <div class="q-micro">${escapeHtml(label)}</div>
+          <div class="q-num q-kpi-value">${escapeHtml(value)}</div>
+          <div class="q-kpi-note">${escapeHtml(note)}</div>
+        </div>
+      `).join("");
+    };
+
+    const renderPicks = data => {
+      const picks = data.picks || [];
+      $("picks-caption").textContent = `${picks.length} active recommendations · ${data.selected_strategy || ""}`;
+      $("quote-badge").textContent = data.quote_error ? "Quotes partial" : hasGrowwQuotes(data) ? "Groww live quotes" : "Cached quotes";
+      if (!picks.length) {
+        $("picks").innerHTML = `<div class="q-empty">No recommendations found for this strategy.</div>`;
+        $("picks-mobile").innerHTML = `<div class="q-empty">No recommendations found for this strategy.</div>`;
+        return;
+      }
+
+      const rows = picks.map(item => `
+        <tr>
+          <td>
+            <div class="q-symbol">${escapeHtml(item.symbol)}</div>
+            <div class="q-small">${escapeHtml(item.company_name || "")}</div>
+          </td>
+          <td>${actionTag(item.action)}</td>
+          <td>${escapeHtml(item.kind || "")}</td>
+          <td>${escapeHtml(item.sector || "")}</td>
+          <td class="q-right q-num">${fmtWeight((asNumber(item.target_weight) || 0) * 100, 1)}</td>
+          <td class="q-right q-num">₹${fmtPrice(item.recommendation_price)}</td>
+          <td class="q-right q-num">₹${fmtPrice(item.cmp)}</td>
+          <td class="q-right q-num ${cls(item.return_pct)}">${fmtPct(item.return_pct)}</td>
+          <td>${escapeHtml(item.quote_source || "—")} ${item.quote_as_of ? `<span class="q-small">(${escapeHtml(item.quote_as_of)})</span>` : ""}</td>
+          <td>
+            <strong>${escapeHtml(item.strategy)}</strong>
+            <div class="q-small">${escapeHtml(fmtDate(item.signal_date))}</div>
+          </td>
+        </tr>
+      `).join("");
+
+      $("picks").innerHTML = `
+        <table class="q-table">
+          <thead>
+            <tr>
+              <th>Symbol</th><th>Action</th><th>Kind</th><th>Sector</th>
+              <th class="q-right">Wt.</th><th class="q-right">Recco</th>
+              <th class="q-right">CMP</th><th class="q-right">Return</th>
+              <th>Source</th><th>Strategy</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      $("picks-mobile").innerHTML = picks.map(item => `
+        <article class="q-rec-card">
+          <div>
+            <div class="q-symbol">${escapeHtml(item.symbol)}</div>
+            <div class="q-small">${escapeHtml(item.company_name || "")}</div>
+            <div class="q-card-line">
+              ${actionTag(item.action)}
+              <span>${escapeHtml(item.kind || "")}</span>
+              <span>${escapeHtml(item.sector || "")}</span>
+              <span class="q-num">${fmtWeight((asNumber(item.target_weight) || 0) * 100, 1)} wt.</span>
+            </div>
+            <div class="q-card-line q-num">
+              <span>rec ₹${fmtPrice(item.recommendation_price)}</span>
+              <span>cmp ₹${fmtPrice(item.cmp)}</span>
+              <span>${sourceTag(item)}</span>
+            </div>
+          </div>
+          <div class="q-num ${cls(item.return_pct)}" style="font-size: 18px; font-weight: 720;">${fmtPct(item.return_pct)}</div>
+        </article>
+      `).join("");
+    };
+
+    const renderPnl = data => {
+      const basket = selectedBasket(data);
+      const history = data.history || {};
+      const journal = data.journal || {};
+      const rows = [
+        ["Live basket return", fmtPct(basket.basket_return_pct), cls(basket.basket_return_pct)],
+        ["Live P&L on ₹5L", fmtRs(basket.basket_pnl_rs_on_5l), cls(basket.basket_pnl_rs_on_5l)],
+        ["Model P&L proxy", fmtRs(history.model_pnl_proxy_rs), cls(history.model_pnl_proxy_rs)],
+        ["Latest journal", journal.latest_live_run ? fmtDateTime(journal.latest_live_run) : "--", "q-flat"],
+        ["Journal DB", journal.db_path || "--", "q-flat"],
+      ];
+      $("pnl").innerHTML = `<div class="q-stat-list">${rows.map(([label, value, rowClass]) => `
+        <div class="q-stat-row">
+          <span>${escapeHtml(label)}</span>
+          <strong class="q-num ${rowClass}">${escapeHtml(value)}</strong>
+        </div>
+      `).join("")}</div>`;
+    };
+
+    const renderBaskets = data => {
+      const baskets = data.baskets || [];
+      if (!baskets.length) {
+        $("baskets").innerHTML = `<div class="q-empty">No basket summary available.</div>`;
+        return;
+      }
+      $("baskets").innerHTML = `<div class="q-stat-list">${baskets.map(item => `
+        <div class="q-stat-row">
+          <span>
+            <strong>${escapeHtml(compactName(item.strategy))}</strong>
+            <div class="q-small">${escapeHtml(fmtDate(item.signal_date))} · ${escapeHtml(String(item.positions ?? "--"))} positions</div>
+          </span>
+          <strong class="q-num ${cls(item.basket_return_pct)}">${fmtPct(item.basket_return_pct)}</strong>
+        </div>
+      `).join("")}</div>`;
+    };
+
+    const selectedSummary = data => {
+      const strategy = data.selected_strategy;
+      return (data.strategy_summary || []).find(row => row.strategy === strategy) || {};
+    };
+
+    const curveChart = curve => {
+      if (!curve || curve.length < 2) {
+        return `<div class="q-empty">No equity curve available for this strategy.</div>`;
+      }
+      const width = 720;
+      const height = 260;
+      const pad = 18;
+      const values = curve.map(row => asNumber(row.nav)).filter(value => value !== null);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const span = max - min || 1;
+      const points = curve.map((row, index) => {
+        const nav = asNumber(row.nav) ?? min;
+        const x = pad + (index / Math.max(curve.length - 1, 1)) * (width - pad * 2);
+        const y = height - pad - ((nav - min) / span) * (height - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      const first = curve[0];
+      const last = curve[curve.length - 1];
+      return `
+        <svg class="q-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Recent equity curve">
+          <line x1="${pad}" y1="${height - pad}" x2="${width - pad}" y2="${height - pad}" stroke="var(--q-line)" />
+          <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${height - pad}" stroke="var(--q-line)" />
+          <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="q-small">Window: ${escapeHtml(fmtDate(first.date))} to ${escapeHtml(fmtDate(last.date))} · last NAV ${escapeHtml(fmtRs(last.nav))}</div>
+      `;
+    };
+
+    const renderPerformance = data => {
+      const summary = selectedSummary(data);
+      const history = data.history || {};
+      const rows = data.strategy_summary || [];
+      const metrics = [
+        ["Full CAGR", fmtPct(summary.cagr_pct_full_2020_2026), ""],
+        ["Full Sharpe", summary.sharpe_full_2020_2026 == null ? "--" : Number(summary.sharpe_full_2020_2026).toFixed(2), ""],
+        ["Max drawdown", fmtPct(summary.max_drawdown_pct_full_2020_2026), ""],
+        ["Post-2024 CAGR", fmtPct(summary.cagr_pct_holdout_post_2024), ""],
+        ["2025 CAGR", fmtPct(summary.cagr_pct_2025), ""],
+        ["Avg turnover", fmtPct(summary.avg_turnover_pct_full_2020_2026), ""],
+      ];
+      const table = rows.map(item => `
+        <tr>
+          <td><strong>${escapeHtml(compactName(item.strategy))}</strong></td>
+          <td class="q-right q-num ${cls(item.cagr_pct_full_2020_2026)}">${fmtPct(item.cagr_pct_full_2020_2026)}</td>
+          <td class="q-right q-num">${item.sharpe_full_2020_2026 == null ? "--" : Number(item.sharpe_full_2020_2026).toFixed(2)}</td>
+          <td class="q-right q-num ${cls(item.cagr_pct_holdout_post_2024)}">${fmtPct(item.cagr_pct_holdout_post_2024)}</td>
+          <td class="q-right q-num ${cls(item.cagr_pct_2025)}">${fmtPct(item.cagr_pct_2025)}</td>
+          <td class="q-right q-num">${fmtPct(item.avg_turnover_pct_full_2020_2026)}</td>
+          <td class="q-right q-num q-down">${fmtPct(item.max_drawdown_pct_full_2020_2026)}</td>
+        </tr>
+      `).join("");
+
+      $("performance").innerHTML = `
+        <div class="q-perf-summary">
+          ${metrics.map(([label, value]) => `
+            <div class="q-perf-cell">
+              <div class="q-micro">${escapeHtml(label)}</div>
+              <div class="q-num q-kpi-value">${escapeHtml(value)}</div>
+            </div>
+          `).join("")}
+        </div>
+        <div class="q-performance-grid">
+          <section class="q-panel">
+            <div class="q-panel-head">
+              <div>
+                <div class="q-label">Recent Equity Curve</div>
+                <div class="q-small">Loaded from the selected strategy backtest artifact</div>
+              </div>
+            </div>
+            <div class="q-panel-body">${curveChart(history.curve || [])}</div>
+          </section>
+          <section class="q-panel">
+            <div class="q-panel-head"><div class="q-label">Selected Strategy</div></div>
+            <div class="q-panel-body">
+              <div class="q-stat-list">
+                <div class="q-stat-row"><span>Name</span><strong>${escapeHtml(compactName(data.selected_strategy))}</strong></div>
+                <div class="q-stat-row"><span>Live priority score</span><strong class="q-num">${summary.live_priority_score == null ? "--" : Number(summary.live_priority_score).toFixed(2)}</strong></div>
+                <div class="q-stat-row"><span>Positions</span><strong class="q-num">${summary.positions ?? selectedBasket(data).positions ?? "--"}</strong></div>
+                <div class="q-stat-row"><span>Buy / keep</span><strong class="q-num">${summary.buy_count ?? "--"} / ${summary.hold_keep_count ?? "--"}</strong></div>
+                <div class="q-stat-row"><span>Median live move</span><strong class="q-num ${cls(summary.median_position_move_pct)}">${fmtPct(summary.median_position_move_pct)}</strong></div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <section class="q-panel" style="margin-top: 22px;">
+          <div class="q-panel-head">
+            <div>
+              <div class="q-label">Strategy Performance Table</div>
+              <div class="q-small">Net metrics from generated strict/overlay artifacts</div>
+            </div>
+          </div>
+          <div style="overflow:auto;">
+            <table class="q-table">
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th class="q-right">Full CAGR</th>
+                  <th class="q-right">Sharpe</th>
+                  <th class="q-right">Post-2024 CAGR</th>
+                  <th class="q-right">2025 CAGR</th>
+                  <th class="q-right">Turnover</th>
+                  <th class="q-right">Max DD</th>
+                </tr>
+              </thead>
+              <tbody>${table || `<tr><td colspan="7"><div class="q-empty">No performance summary artifact found.</div></td></tr>`}</tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    };
+
+    const renderLedger = data => {
+      const rows = ((data.history || {}).recent_rebalances || []).slice(0, 12);
+      if (!rows.length) {
+        $("ledger").innerHTML = `<div class="q-empty">No recent rebalance rows in the current artifact.</div>`;
+        return;
+      }
+      $("ledger").innerHTML = `<div class="q-ledger">${rows.map(item => `
+        <div class="q-ledger-row">
+          <div class="q-num">${escapeHtml(item.date || "—")}</div>
+          <div>
+            <strong>${escapeHtml(item.symbol || item.strategy || "Basket")}</strong>
+            <div class="q-small">${escapeHtml(item.action || "")} ${item.signal_date ? `· signal ${escapeHtml(item.signal_date)}` : ""}</div>
+          </div>
+          <div class="q-num ${cls(item.return_pct || item.pnl_pct)}">${fmtPct(item.return_pct ?? item.pnl_pct)}</div>
+        </div>
+      `).join("")}</div>`;
+    };
+
+    const render = data => {
+      lastState = data;
+      currentStrategy = data.selected_strategy || currentStrategy;
+      renderStrategies(data);
+      renderHero(data);
+      renderMetrics(data);
+      renderPicks(data);
+      renderPnl(data);
+      renderBaskets(data);
+      renderPerformance(data);
+      renderLedger(data);
+      setNotice(data.quote_error || null);
+    };
+
+    async function load(strategy = currentStrategy) {
+      if (!lastState) {
+        $("metrics").innerHTML = `<div class="q-kpi"><div class="q-micro">Loading</div><div class="q-kpi-value">Live state</div></div>`;
+        $("picks").innerHTML = `<div class="q-loading">Loading live recommendations...</div>`;
+      }
+      const requested = strategy || "";
+      const response = await fetch(`/api/state${requested ? `?strategy=${encodeURIComponent(requested)}` : ""}`, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || data.status !== "ok") {
+        throw new Error(data.message || `HTTP ${response.status}`);
+      }
+      render(data);
+    }
+
+    document.querySelectorAll("[data-tab]").forEach(button => {
+      button.addEventListener("click", () => showTab(button.dataset.tab));
+    });
+
+    $("refresh").addEventListener("click", () => load().catch(error => setNotice(error.message)));
+    $("mobile-refresh").addEventListener("click", () => load().catch(error => setNotice(error.message)));
+
+    load().catch(error => {
+      setNotice(error.message);
+      $("picks").innerHTML = `<div class="q-empty">Could not load recommendations.</div>`;
+      $("picks-mobile").innerHTML = `<div class="q-empty">Could not load recommendations.</div>`;
+    });
+
+    setInterval(() => {
+      load().catch(error => setNotice(error.message));
+    }, 30000);
+  </script>
+</body>
+</html>

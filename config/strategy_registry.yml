@@ -1,0 +1,39 @@
+promoted:
+  id: rotate3_score
+  display_name: Conviction Rotation 7/3
+  status: production_baseline
+  definition_file: strategies/conviction_rotation_7_3.md
+
+strategies:
+  - id: baseline_score_top10
+    display_name: Fresh Strength Top 10
+    status: benchmark
+    definition_file: strategies/fresh_strength_top10.md
+  - id: rotate3_score
+    display_name: Conviction Rotation 7/3
+    status: production_baseline
+    definition_file: strategies/conviction_rotation_7_3.md
+  - id: adaptive_breadth
+    display_name: Breadth-Adaptive Rotation
+    status: research_only
+    definition_file: strategies/breadth_adaptive_rotation.md
+  - id: core6_score_sat4_anti
+    display_name: Core-Satellite Anti-Chase
+    status: research_only
+    definition_file: strategies/core_satellite_anti_chase.md
+  - id: anti_chase_fresh
+    display_name: Fresh Anti-Chase Top 10
+    status: research_only
+    definition_file: strategies/fresh_anti_chase_top10.md
+  - id: winner_trail_10_cap2
+    display_name: Two-Winner Trail 10
+    status: overfit_probe
+    definition_file: strategies/winner_trail.md
+  - id: winner_trail_40_cap1
+    display_name: Single Breakout Trail 40
+    status: research_only
+    definition_file: strategies/winner_trail.md
+  - id: consensus5_votes_top10
+    display_name: Five-Model Consensus Top 10
+    status: diagnostic
+    definition_file: strategies/consensus.md

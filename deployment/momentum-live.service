@@ -1,0 +1,19 @@
+[Unit]
+Description=Momentum Live read-only strategy dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=momentum
+Group=momentum
+WorkingDirectory=/opt/momentum-live
+EnvironmentFile=/etc/momentum-live.env
+ExecStart=/opt/momentum-live/.venv/bin/python -m scripts.live.server --host 127.0.0.1 --port 8787
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
