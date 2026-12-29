@@ -59,6 +59,10 @@ function render(){
       cell.textContent=val;
       if(val==="New")cell.className="new";
     }
+    const badge=document.createElement("span");
+    badge.className="status"+(status==="New"?" new":"");
+    badge.textContent=status;
+    row.cells[1].append(badge);
     for(const value of values.slice(0,2)){
       const wrap=document.createElement("div"), bar=document.createElement("span");
       wrap.className="rank";bar.className="bar";bar.style.setProperty("--rank",value+"%");
@@ -72,7 +76,9 @@ function render(){
     row.insertCell();
     const cell=row.insertCell();cell.colSpan=5;cell.textContent="No symbols passed the filter.";
   }
-  set("overlap",overlap(picks,other)+" names in common");
+  const common=overlap(picks,other);
+  set("overlap",common+(common===1?" name":" names")+" in common");
+  set("showOverlap","Overlap · "+common);
   set("other",rules[b][0]); set("otherRule",rules[b][1]);
   $("comparison").replaceChildren();
   for(const s of other){
@@ -82,26 +88,61 @@ function render(){
     note.textContent=shared?"Shared":"Only here";
     item.append(s,note);$("comparison").append(item);
   }
-  const start=Math.max(0,index-12);
+  drawOverlap();
+}
+function drawOverlap(){
+  const chart=$("chart"), width=chart.clientWidth;
+  if(!width)return;
+  const a=$("strategy").value, b=$("compare").value;
+  // Keep every week large enough to select with a thumb.
+  const count=Math.min(13,Math.max(1,Math.floor((width+4)/52)));
+  const start=Math.max(0,index-count+1);
   $("chart").replaceChildren();
   for(let i=start;i<=index;i++){
     const w=data.weeks[i], n=overlap(w.baskets[a],w.baskets[b]);
     const col=document.createElement("button");
-    col.style.height=(n*10)+"%";
+    const bar=document.createElement("span");
+    bar.style.setProperty("--height",(n*10)+"%");
+    bar.textContent=n;
+    const stamp=label(w.date).split(" ");
+    col.append(bar,stamp[0]+" "+stamp[1].slice(0,3));
     col.title=label(w.date)+" · "+n+" shared";
     col.setAttribute("aria-label",col.title);
-    col.addEventListener("click",()=>go(i));
+    col.setAttribute("aria-pressed",String(i===index));
+    col.addEventListener("click",()=>{
+      go(i);
+      chart.lastElementChild.focus({preventScroll:true});
+    });
+    col.onkeydown=event=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(event.key))return;
+      event.preventDefault();
+      const target={ArrowLeft:col.previousElementSibling,ArrowRight:col.nextElementSibling,
+                    Home:chart.firstElementChild,End:chart.lastElementChild}[event.key];
+      if(target)target.focus();
+    };
     $("chart").append(col);
   }
-  set("chartStart",label(data.weeks[start].date));
-  set("chartEnd",index?label(week.date):"First week");
 }
-$("strategy").onchange=()=>{
-  if($("strategy").value===$("compare").value)
-    $("compare").value=$("strategy").value==="rotate3_score"?"baseline_score_top10":"rotate3_score";
-  render();
-};
-$("compare").onchange=render;
+new ResizeObserver(()=>{
+  if(data)drawOverlap();
+}).observe($("chart"));
+function view(section){
+  document.querySelector(".layout").dataset.view=section;
+  $("showPicks").setAttribute("aria-pressed",String(section==="picks"));
+  $("showOverlap").setAttribute("aria-pressed",String(section==="baskets"));
+  if(section==="baskets")drawOverlap();
+}
+$("showPicks").onclick=()=>view("picks");
+$("showOverlap").onclick=()=>view("baskets");
+let lastPair=[$("strategy").value,$("compare").value];
+for(const [pos,id] of ["strategy","compare"].entries()){
+  $(id).onchange=()=>{
+    if($("strategy").value===$("compare").value)
+      $(pos===0?"compare":"strategy").value=lastPair[pos];
+    lastPair=[$("strategy").value,$("compare").value];
+    render();
+  };
+}
 $("date").onchange=e=>go(+e.target.value);
 $("older").onclick=()=>go(index-1);
 $("newer").onclick=()=>go(index+1);
@@ -115,8 +156,13 @@ $("export").onclick=()=>{
 function showFile(open){
   $("fileInfo").hidden=!open;
   $("import").setAttribute("aria-expanded",String(open));
+  if(open)$("csv").focus();
+  else if(!$("import").disabled)$("import").focus();
 }
 $("import").onclick=()=>showFile($("fileInfo").hidden);
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!$("fileInfo").hidden&&!$("import").disabled)showFile(false);
+});
 $("reset").onclick=()=>{loadData(ARCHIVE);set("message","");showFile(false);};
 function processFile(text){
   if (location.protocol==="file:" || typeof Worker==="undefined") return screenCSV(text);
@@ -143,9 +189,12 @@ $("csv").onchange=async event=>{
     const text=await file.text();
     await new Promise(done=>setTimeout(done,30));
     const next=await processFile(text);
-    loadData(next);showFile(false);set("message","");
+    loadData(next);showFile(false);set("message","");$("date").focus();
   }catch(error){
     set("message",error.message+" The existing screen is unchanged.");
-  }finally{$("csv").disabled=$("reset").disabled=$("import").disabled=false;$("csv").value="";}
+  }finally{
+    $("csv").disabled=$("reset").disabled=$("import").disabled=false;$("csv").value="";
+    if(!$("fileInfo").hidden)$("csv").focus();
+  }
 };
 loadData(ARCHIVE);

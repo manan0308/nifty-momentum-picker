@@ -29,7 +29,7 @@
   </section>
   <noscript>Enable JavaScript to screen stocks and compare baskets.</noscript>
   <div class="title"><div><div class="eyebrow" id="source"></div><h1 id="title">Weekly selections</h1></div>
-    <div id="coverage"></div>
+    <div id="coverage" role="status"></div>
   </div>
   <section class="controls" aria-label="Choose a screen">
     <div><label for="date">Week ending</label><div class="week"><button id="older" aria-label="Previous week">‹</button><select id="date" aria-label="Screening date"></select><button id="newer" aria-label="Next week">›</button></div></div>
@@ -37,21 +37,25 @@
     <label>Compare with<select id="compare"></select></label>
   </section>
   <div id="description"></div>
-  <div class="layout">
-    <section>
+  <div class="views" role="group" aria-label="Results view">
+    <button id="showPicks" aria-controls="picks" aria-pressed="true">Selections</button>
+    <button id="showOverlap" aria-controls="baskets" aria-pressed="false">Overlap</button>
+  </div>
+  <div class="layout" data-view="picks">
+    <section id="picks">
       <div class="split"><h2 id="selection"></h2><span id="changes" aria-live="polite"></span></div>
       <table aria-label="Strategy selections">
-        <thead><tr><th>#</th><th>Symbol</th><th>Weekly</th><th>63d rank</th><th>126d rank</th><th>Score</th></tr></thead>
+        <thead><tr><th>#</th><th>Symbol</th><th>Weekly</th><th scope="col">63d <br>rank</th><th scope="col">126d <br>rank</th><th>Score</th></tr></thead>
         <tbody id="rows"></tbody>
       </table>
       <p id="removed"></p>
-      <p class="note">Ranks are return percentiles among covered stocks. A rank of 90 means the stock is in roughly the top tenth over that many trading days. The base score combines trend, volatility, volume and momentum. Selection order also reflects the strategy’s rules.</p>
+      <p class="note">Ranks are return percentiles among covered stocks. A rank of 90 means the stock is in roughly the top tenth over that many trading days. The base score combines trend, volatility, turnover and momentum. Selection order also reflects the strategy’s rules.</p>
     </section>
-    <aside>
+    <aside id="baskets">
       <div class="eyebrow">Basket overlap</div>
-      <div id="overlap"></div>
-      <div id="chart" aria-label="Weekly basket overlap"></div>
-      <div class="caption"><span id="chartStart"></span><span id="chartEnd"></span></div>
+      <div id="overlap" aria-live="polite"></div>
+      <div id="chart" role="group" aria-label="Weekly basket overlap" aria-describedby="chartHint"></div>
+      <p id="chartHint">Choose a bar to see that week’s selections.</p>
       <h3 id="other"></h3>
       <ul id="comparison"></ul>
       <p id="otherRule"></p>
