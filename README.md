@@ -1,41 +1,100 @@
-# Momentum Live
+# Nifty 500 Momentum Picker
 
-Momentum Live is a read-only research and monitoring stack for momentum
-strategy research. It contains the strategy research code, no-lookahead
-backtest engines, live signal generation, a server-side Groww/Dhan quote layer,
-and a private dashboard for current recommendations and P&L monitoring.
+Compare weekly stock selections from seven momentum rules and four consensus
+variants. See which names entered, remained or left, inspect 63- and 126-day
+return percentiles, and export both baskets to CSV. The picker works without a
+broker, credentials or a server-side data provider.
 
-The public repo intentionally does not include real broker credentials,
-proprietary trade logs, generated price caches, SQLite journals, or full
-backtest ledgers. Generate or mount those locally.
+## Run the weekly picker
 
-## Try the picker offline
+From the repository root, start a static file server.
 
-Run these commands from the repository root with Python 3.11. The demo
-uses the same signal generator as the live workflow. It needs no broker
-account, API key, spreadsheet or downloaded market data.
-
-```bash
-python3.11 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-demo.txt
-python -m scripts.live.demo
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory picker
 ```
 
-Open `dist/index.html` in your browser and switch between the two dates.
-With **Conviction rotation 7/3**, seven of the original ten names stay in the
-second basket. Try **Fresh top 10** to see how the turnover changes.
+Open [the picker](http://127.0.0.1:8000/). Select any of the **53 weekly
+screens from 8 August 2025 through 7 August 2026**, choose a strategy and a
+comparison, or click an overlap bar to change weeks. The archive ends on
+7 August 2026. On that date, 476 of 500 constituents had sufficient data
+and 257 passed the trend filter. These are historical selections.
 
-The demo creates 320 days of synthetic daily prices and volumes for 36
-fictional symbols in a temporary directory. It computes indicators, scores
-both dates and runs seven stock selection rules plus four consensus variants.
-Each rule starts the second date with its own earlier holdings. The results
-illustrate how the rules work. They convey no investment recommendation or
-evidence of real-world returns.
+For a public deployment, serve only the five files under [picker/](picker/)
+at a directory URL with a trailing slash. The separate account dashboard
+described below can display holdings and belongs behind authentication.
 
-**For a public website**, serve only the generated `dist/index.html` as a
-static file. It runs entirely in the browser. Keep the separate live dashboard
-and its API private because they can display account balances and holdings.
+## Screen a current or custom universe
+
+Select **Import prices** and choose a daily CSV up to 40 MB. The browser
+processes the file locally. Choose **Use archive** to discard the import.
+
+- The required header is `date,symbol,open,high,low,close,volume`.
+- Use YYYY-MM-DD dates, uppercase tickers, adjusted daily prices and plain
+  decimal numbers. Supply one row per symbol per day.
+- A symbol needs at least 260 observations by the screen date, including a
+  bar for that date. Include about two years of history for a full year of
+  weekly results.
+- The imported universe is yours. The browser does not infer membership,
+  resolve ticker changes, fetch updates or adjust for corporate actions.
+  If the last week is incomplete the latest available day is used.
+- **Export CSV** saves the union of both baskets, including each stock's
+  position, weekly status, return percentiles and base score.
+
+## Reproduce the archive
+
+The [pinned data release](https://github.com/manan0308/india-nifty-momentum-backtest/releases/tag/data-20260812)
+contains historical daily bars, reconstructed membership intervals and
+corporate-action flags. The archive includes derived selections and ranks
+only. To rebuild from your local copy, point `GENERATION` to the directory
+containing the three source files. The builder verifies their hashes first.
+
+```sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-picker.txt
+GENERATION=../india-nifty-momentum-backtest/data/db/generations/20260812T115652.406683Z-cc4c723088b1
+python -m scripts.live.picker --release "$GENERATION" --output dist/archive.js
+cmp picker/archive.js dist/archive.js
+```
+
+For a custom static build, copy the UI to an isolated directory and generate
+a replacement archive there. Keep the output private if it reflects private
+inputs.
+
+```sh
+mkdir -p dist
+cp picker/index.html picker/engine.js picker/app.js picker/style.css dist/
+python -m scripts.live.picker --csv /path/to/daily.csv --output dist/archive.js
+python -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+To compare every browser basket with the Python implementation on your own
+daily bars, install Node and the full dependencies, then run the parity test.
+
+```sh
+PICKER_OHLCV_CSV=/path/to/daily.csv python -m pytest tests/test_picker.py -q
+```
+
+### How selections are calculated
+
+The [builder](scripts/live/picker.py) computes indicators from adjusted daily
+bars starting in January 2023 and samples the last observed session of each
+Friday-ending week. On each date it applies the historical membership
+intervals by ticker, including the entry date and excluding the exit date.
+The 260-bar minimum, missing prices and active corporate-action exclusions
+reduce coverage. Symbol changes and reconstructed membership can introduce
+errors. See the [source limitations](https://github.com/manan0308/india-nifty-momentum-backtest/blob/main/KNOWN_LIMITATIONS.md).
+
+The base score combines trend, volatility, turnover and momentum. Each rule
+begins with an empty basket and receives its own previous weekly selections.
+Winner-trailing rules use only the previous screen-to-screen price change.
+Consensus variants combine five rules. Minimum-vote options can have identical
+results when the remaining slots are filled by vote count. A score or
+percentile is neither a forecast nor a realised basket return.
+
+The browser [CSV engine](picker/engine.js) implements the same rules on the
+uploaded universe. The [original research code](scripts/backtests/) and private
+account monitor are also included for users who have their own sources.
 
 ## Safety Model
 
@@ -61,7 +120,7 @@ The figures below are historical model results from that research. The first
 table uses a proxy universe of 700 stocks ranked by turnover. The
 [point-in-time Nifty 500 tests](#robustness-checks) use a different universe
 and produced lower returns. The underlying market data and original rebalance
-calendar are external inputs and the demo does not reproduce these figures.
+calendar are external inputs. The weekly screens do not reproduce these figures.
 
 Use only `execution_mode == next_close` from locally generated strict audit
 outputs under `backtests/observed_calendar_top700/current/`.
@@ -106,7 +165,7 @@ Accounting standard:
 ## Full research setup
 
 Use Python 3.11 for the pinned research dependencies. The full setup includes
-everything in the offline demo. See [Data sources](docs/DATA_SOURCES.md) for
+the weekly picker dependencies. See [Data sources](docs/DATA_SOURCES.md) for
 the extra inputs for broker monitoring or historical research.
 
 Create an optional virtual environment, then install dependencies:

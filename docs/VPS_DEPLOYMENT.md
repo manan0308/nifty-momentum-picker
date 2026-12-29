@@ -1,6 +1,6 @@
 # VPS deployment
 
-For the public simulation, follow the [offline demo instructions](../README.md#try-the-picker-offline) and serve only the generated HTML file. No backend, scheduled job or credentials are needed.
+For the [public screener](../README.md#run-the-weekly-picker), serve the five static files inside `picker/` under one directory. Use a trailing slash in the public URL so relative asset links resolve correctly. The OHLCV importer runs locally in a browser worker. Keep the account dashboard and broker API separate.
 
 ## Private monitoring server
 

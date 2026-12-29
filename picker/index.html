@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Momentum Picker · Nifty 500 research</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./archive.js"></script>
+<script defer src="./engine.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M2 19L10 10 15 14 27 3M19 3H27V11" fill="none" stroke="currentColor" stroke-width="3"/></svg>Momentum Picker</div>
+    <div class="actions">
+      <button id="reset" hidden>Use archive</button>
+      <button id="import" aria-controls="fileInfo" aria-expanded="false">Import prices</button>
+      <button id="export">Export CSV ↓</button>
+    </div>
+  </header>
+  <section id="fileInfo" hidden>
+    <h2>Screen your own universe</h2>
+    <p>Import a comma-separated daily price file with these columns.</p>
+    <code>date,symbol,open,high,low,close,volume</code>
+    <p>Use YYYY-MM-DD dates and adjusted prices. Include at least 260 trading days per symbol and one row per symbol per day. The latest 53 weeks are screened locally. Files up to 40 MB stay in this browser tab.</p>
+    <input id="csv" type="file" accept=".csv,text/csv" aria-label="Daily OHLCV CSV"><p role="status" id="message"></p>
+  </section>
+  <noscript>Enable JavaScript to screen stocks and compare baskets.</noscript>
+  <div class="title"><div><div class="eyebrow" id="source"></div><h1 id="title">Weekly selections</h1></div>
+    <div id="coverage"></div>
+  </div>
+  <section class="controls" aria-label="Choose a screen">
+    <div><label for="date">Week ending</label><div class="week"><button id="older" aria-label="Previous week">‹</button><select id="date" aria-label="Screening date"></select><button id="newer" aria-label="Next week">›</button></div></div>
+    <label>Strategy<select id="strategy"></select></label>
+    <label>Compare with<select id="compare"></select></label>
+  </section>
+  <div id="description"></div>
+  <div class="layout">
+    <section>
+      <div class="split"><h2 id="selection"></h2><span id="changes" aria-live="polite"></span></div>
+      <table aria-label="Strategy selections">
+        <thead><tr><th>#</th><th>Symbol</th><th>Weekly</th><th>63d rank</th><th>126d rank</th><th>Score</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="removed"></p>
+      <p class="note">Ranks are return percentiles among covered stocks. A rank of 90 means the stock is in roughly the top tenth over that many trading days. The base score combines trend, volatility, volume and momentum. Selection order also reflects the strategy’s rules.</p>
+    </section>
+    <aside>
+      <div class="eyebrow">Basket overlap</div>
+      <div id="overlap"></div>
+      <div id="chart" aria-label="Weekly basket overlap"></div>
+      <div class="caption"><span id="chartStart"></span><span id="chartEnd"></span></div>
+      <h3 id="other"></h3>
+      <ul id="comparison"></ul>
+      <p id="otherRule"></p>
+    </aside>
+  </div>
+  <details>
+    <summary>Data coverage and methodology</summary>
+    <p id="method"></p>
+    <p>The screen uses the last observed trading day of each Friday-ending week. It requires a bar on the selected date and at least 260 observations per symbol. A stock passes the trend filter when it closes at or above its 200-day exponential moving average, has a nonnegative 126-day return and is within 30% of its prior 252-day high. Each basket starts empty in the first displayed week.</p>
+    <p>Consensus rules vote across five strategy baskets. The two- and three-vote options fill empty slots in vote order and can give the same list as simple voting. The top-three variant can hold fewer than ten names.</p>
+    <p><a href="https://github.com/manan0308/nifty-momentum-picker">Strategy code</a> · <a href="https://github.com/manan0308/india-nifty-momentum-backtest/releases/tag/data-20260812">Historical data release</a> · <a href="https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-500">Nifty 500 index</a></p>
+  </details>
+  <footer>Historical research only. No live quotes, investment advice or order execution.</footer>
+</main>
+</body>
+</html>
