@@ -24,12 +24,13 @@ HASHES = {
 BAR_COLUMNS = ["date", "symbol", "open", "high", "low", "close", "volume"]
 
 
-def release_data(root):
+def release_data(root, membership=None):
     for file, expected in HASHES.items():
         with (root / file).open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
                 raise ValueError(f"{file} does not match the pinned release")
-    membership = pd.read_parquet(root / "nifty500_membership.parquet")
+    if membership is None:
+        membership = pd.read_parquet(root / "nifty500_membership.parquet")
     membership = membership[membership.exit_date.fillna("9999") > "2025-08-01"]
     prices = pd.read_parquet(
         root / "all_market_adjusted.parquet", columns=BAR_COLUMNS + ["series"],
@@ -41,15 +42,23 @@ def release_data(root):
     return prices, membership, risks
 
 
-def features(prices, dates):
+def features(prices, dates, renames=()):
+    # Join verified same-security ticker changes for indicators, but keep the
+    # symbol that was actually in use on the date shown in the archive.
+    identity = prices.symbol.copy()
+    for day, old, new in renames:
+        if ((prices.symbol.eq(old) & prices.date.ge(day)) |
+                (prices.symbol.eq(new) & prices.date.lt(day))).any():
+            raise ValueError(f"Overlapping or misdated ticker history for {old}/{new}")
+        identity.loc[identity.eq(old)] = new
     frames = []
-    for symbol, group in prices.groupby("symbol"):
+    for _, group in prices.groupby(identity):
         if len(group) < 260:
             continue
         # Trim by observation count at each signal, even if more bars follow later.
         indicators = compute_features(group).iloc[259:].copy()
         indicators = indicators[indicators.date.isin(dates)]
-        indicators["symbol"] = symbol
+        indicators["symbol"] = indicators.date.map(group.set_index("date").symbol)
         frames.append(indicators)
     if not frames:
         raise ValueError("A symbol needs at least 260 observations")
@@ -75,7 +84,7 @@ def candidates(indicators, date, membership, risks):
     return scores, total
 
 
-def screen(prices, membership=None, risks=None, weeks=53):
+def screen(prices, membership=None, risks=None, weeks=53, *, renames=()):
     bars = prices[BAR_COLUMNS].copy()
     bars["date"] = pd.to_datetime(bars.date, format="%Y-%m-%d", errors="raise")
     if bars.empty:
@@ -93,7 +102,7 @@ def screen(prices, membership=None, risks=None, weeks=53):
     dates = days.iloc[259:].groupby(days.iloc[259:].dt.to_period("W-FRI")).max().tail(weeks)
     if dates.empty:
         raise ValueError("No complete scoring dates")
-    frames = features(bars, dates)
+    frames = features(bars, dates, renames)
     results = []
     previous, last_close = {}, {}
     for date in dates:
@@ -101,6 +110,12 @@ def screen(prices, membership=None, risks=None, weeks=53):
             continue
         scores, total = candidates(frames, date, membership, risks)
         rows = scores.set_index("symbol")
+        switches = {old: new for day, old, new in renames
+                    if results and results[-1]["date"] < day <= date.date().isoformat()}
+        if switches:
+            previous = {name: [switches.get(s, s) for s in symbols]
+                        for name, symbols in previous.items()}
+            last_close = {switches.get(s, s): v for s, v in last_close.items()}
         prices_now = rows.close.to_dict()
         changes = {key: 100 * (price / last_close[key] - 1)
                    for key, price in prices_now.items() if key in last_close}
@@ -115,12 +130,22 @@ def screen(prices, membership=None, risks=None, weeks=53):
             "date": date.date().isoformat(),
             "members": total, "covered": len(scores), "passed": int(scores.trend_gate.sum()),
             "baskets": picks,
+            **({"renames": switches} if switches else {}),
             "metrics": rows.loc[chosen, cols].round(2).to_dict(orient="index"),
         })
         previous, last_close = picks, prices_now
     if not results:
         raise ValueError("No symbol has 260 bars on a weekly screen date")
     return {"release": RELEASE if membership is not None else None, "weeks": results}
+
+
+def write_report(report, target):
+    data = json.dumps(report, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(f"const ARCHIVE = {data};\n", encoding="utf-8")
+    tmp.replace(target)
+    print(f"{len(report['weeks'])} weekly screens through {report['weeks'][-1]['date']} -> {target}")
 
 
 def main():
@@ -134,10 +159,7 @@ def main():
         report = screen(*release_data(args.release))
     else:
         report = screen(pd.read_csv(args.csv, dtype={"symbol": str}, keep_default_na=False))
-    data = json.dumps(report, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(f"const ARCHIVE = {data};\n", encoding="utf-8")
-    print(f"{len(report['weeks'])} weekly screens through {report['weeks'][-1]['date']} -> {args.output}")
+    write_report(report, args.output)
 
 
 if __name__ == "__main__":

@@ -9,17 +9,25 @@
 <script defer src="./archive.js"></script>
 <script defer src="./engine.js"></script>
 <script defer src="./app.js"></script>
+<script defer src="./performance.js"></script>
+<script defer src="./returns.js"></script>
 </head>
 <body>
 <main>
   <header>
     <div class="brand"><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M2 19L10 10 15 14 27 3M19 3H27V11" fill="none" stroke="currentColor" stroke-width="3"/></svg>Momentum Picker</div>
-    <div class="actions">
+    <nav class="picker-modes" aria-label="Momentum views">
+      <a id="weeklyLink" href="#weekly" aria-current="page">Weekly picks</a>
+      <a id="returnsLink" href="#returns-6m">Strategy returns</a>
+    </nav>
+    <div class="actions" id="pickActions">
       <button id="reset" hidden>Use archive</button>
       <button id="import" aria-controls="fileInfo" aria-expanded="false">Import prices</button>
       <button id="export">Export CSV ↓</button>
     </div>
+    <button id="resultsCsv" type="button" hidden>Export <span>results </span>↓</button>
   </header>
+  <div id="weeklyView">
   <section id="fileInfo" hidden>
     <h2>Screen your own universe</h2>
     <p>Import a comma-separated daily price file with these columns.</p>
@@ -66,8 +74,52 @@
     <p id="method"></p>
     <p>The screen uses the last observed trading day of each Friday-ending week. It requires a bar on the selected date and at least 260 observations per symbol. A stock passes the trend filter when it closes at or above its 200-day exponential moving average, has a nonnegative 126-day return and is within 30% of its prior 252-day high. Each basket starts empty in the first displayed week.</p>
     <p>Consensus rules vote across five strategy baskets. The two- and three-vote options fill empty slots in vote order and can give the same list as simple voting. The top-three variant can hold fewer than ten names.</p>
-    <p><a href="https://github.com/manan0308/nifty-momentum-picker">Strategy code</a> · <a href="https://github.com/manan0308/india-nifty-momentum-backtest/releases/tag/data-20260812">Historical data release</a> · <a href="https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-500">Nifty 500 index</a></p>
+    <p><a href="https://github.com/manan0308/nifty-momentum-picker">Strategy code</a> · <a href="https://github.com/manan0308/india-nifty-momentum-backtest/releases/tag/data-20260812">Base release</a> · <a href="https://www.nseindia.com/all-reports">NSE daily reports</a> · <a href="https://www.nseindia.com/companies-listing/corporate-filings-actions">Corporate actions</a> · <a href="https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-500">Nifty 500 index</a></p>
   </details>
+  </div>
+  <section id="returnsView" hidden aria-label="Strategy returns">
+    <div class="title">
+      <div><div class="eyebrow" id="periodLabel"></div><h1>Strategy returns</h1></div>
+      <div class="return-periods" role="group" aria-label="Return period">
+        <button id="rank6" aria-pressed="true">6 months</button>
+        <button id="rank12" aria-pressed="false">12 months</button>
+      </div>
+    </div>
+    <p id="summaryText" role="status"></p>
+    <div class="ranking-grid">
+      <div>
+        <table id="ranks" aria-label="Strategies ranked by return after costs" aria-describedby="rankingHelp">
+          <thead><tr>
+            <th scope="col">Strategy</th>
+            <th scope="col" aria-sort="descending">Net <span>return ↓</span></th>
+            <th scope="col">vs Nifty <span>500 (pp)</span></th>
+            <th scope="col">Max <span>drawdown</span></th>
+          </tr></thead>
+          <tbody id="referenceRow"></tbody>
+          <tbody id="rankList"></tbody>
+        </table>
+        <p class="note" id="rankingHelp">Select a strategy to see its costs and daily returns. The gap to the Nifty 500 is in percentage points (pp). Identical returns share a rank.</p>
+      </div>
+      <section id="detail" aria-labelledby="rowName">
+        <div class="eyebrow" id="rowRank"></div>
+        <h2 id="rowName"></h2>
+        <div class="return-legend"><span id="rowNet"></span><span id="indexNet"></span></div>
+        <svg id="growthPath" role="img" viewBox="0 0 336 182" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="breakdown" aria-live="polite"></div>
+        <p id="dropNote"></p>
+        <button id="openWeekly" type="button">See weekly picks ↗</button>
+      </section>
+    </div>
+    <details id="accounting">
+      <summary>How I calculated these returns</summary>
+      <p id="rulesIntro"></p>
+      <p>Each window starts with a fresh ₹5 lakh at its first close. I buy the latest basket known before that close, then trade each weekly signal at the next NSE session’s close. The final day’s picks never earn a return inside the test. Each of ten slots gets 10% of the portfolio after fees. Unfilled slots stay in cash. The simulation allows fractional shares.</p>
+      <p>I apply the project’s delivery cost model to buys and sells, including the initial entry, changes to retained positions and the final exit. It estimates brokerage, securities transaction tax, stamp duty, exchange and regulatory fees, depository charges and GST. Actual charges vary. Slippage, market impact and personal taxes are excluded.</p>
+      <p>I compare daily closing values with the Nifty 500 price index over the same dates. Neither side includes dividends. The index bears no trading costs. Maximum drawdown is the largest percentage fall from any earlier peak, including starting capital. All returns are cumulative.</p>
+      <p>These are reconstructed weekly selections from historical Nifty 500 membership. I restored both weekend Budget sessions on 1 February 2025 and 1 February 2026 to the price history used for ranking. Three consensus rules filled spare slots in the same order. The 40% winner rule also held the same shares as rotation over these windows.</p>
+      <p><a href="https://www.nseindia.com/all-reports">NSE closing reports</a> · <a href="https://www.niftyindices.com/indices/equity/broad-based-indices/nifty-500">Nifty 500</a> · <a href="https://github.com/manan0308/nifty-momentum-picker">Research code</a></p>
+    </details>
+  </section>
   <footer>Historical research only. No live quotes, investment advice or order execution.</footer>
 </main>
 </body>

@@ -29,7 +29,8 @@ function loadData(next) {
   set("source",data.release?"Historical archive · through "+label(data.weeks.at(-1).date):"Custom universe · local data");
   set("title",data.release?"Nifty 500 selections":"Your weekly selections");
   set("method",data.release?
-    "The archive combines adjusted daily bars with reconstructed Nifty 500 membership intervals in the August 2026 data release. Membership is matched by ticker on the screening date. Renames, missing bars, corporate-action exclusions and short trading histories can reduce coverage. This reconstruction does not guarantee exact historical membership.":
+    "Each screen uses the Nifty 500 membership reconstructed for that week. Short histories, missing prices and unresolved corporate actions can keep a stock out of the rankings."+
+    (data.extension?" The August 2026 release was extended with "+data.extension.sessions+" NSE trading sessions through "+label(data.extension.through)+". I also restored two missing Budget trading sessions on 1 February 2025 and 1 February 2026. Prices reflect splits and bonuses. In the latest week, 10 stocks had fewer than 260 observations and three REITs traded outside the eligible equity series.": ""):
     "This screen uses the symbols and adjusted daily bars in the imported file. It does not check index membership or adjust for corporate actions. The last week may be incomplete.");
   render();
 }
@@ -37,7 +38,8 @@ function go(i){index=Math.max(0,Math.min(data.weeks.length-1,i));render();}
 function overlap(a,b){return a.filter(x=>b.includes(x)).length;}
 function render(){
   const week=data.weeks[index], a=$("strategy").value, b=$("compare").value;
-  const picks=week.baskets[a], previous=data.weeks[index-1]?.baskets[a]||[], other=week.baskets[b];
+  const picks=week.baskets[a], other=week.baskets[b];
+  const previous=(data.weeks[index-1]?.baskets[a]||[]).map(s=>week.renames?.[s]||s);
   const kept=overlap(picks,previous), removed=previous.filter(x=>!picks.includes(x));
   $("date").value=String(index); $("older").disabled=!index; $("newer").disabled=index===data.weeks.length-1;
   set("coverage",week.covered+(week.members?" of "+week.members:"")+" stocks scored · "+week.passed+" passed the trend filter");
